@@ -1,0 +1,360 @@
+{
+  "name": "LinkedIn Post Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "LinkedIn Post Generator",
+        "formDescription": "Enter a topic to generate an AI-powered LinkedIn post for human approval.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic",
+              "fieldName": "Topic",
+              "placeholder": "Enter your LinkedIn post topic",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -560,
+        16
+      ],
+      "id": "b45b6576-901e-47be-b15f-6adc7b46437d",
+      "name": "On form submission",
+      "webhookId": "f5ea603f-0197-44ad-865a-7c5b1a8bf4d5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a professional LinkedIn post about:\n\n{{ $json.Topic }}\n\nStrict requirements:\n1. Start with an attention-grabbing hook.\n2. Write between 120 and 150 words.\n3. Use clear and professional language.\n4. Include exactly ONE call to action.\n5. Include a maximum of 3 relevant hashtags.\n6. Return only the LinkedIn post.\n\nVerify all requirements before responding.\nDo not include explanations, headings, word counts,\nor additional commentary.\nWORD COUNT VALIDATION:\n\nTarget 135–145 words for the post body.\n\nInclude at least one practical telecom use case\nwith a clear explanation of its business benefits.\n\nIf the draft contains fewer than 120 words,\nexpand it with relevant details before responding.\n\nReturn only the final LinkedIn post.\nEnd with exactly one CTA sentence.\nDo not combine a question with an invitation to connect.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -400,
+        16
+      ],
+      "id": "60b2b1ef-333d-440c-a900-4a581f8995a1",
+      "name": "Writer Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -464,
+        224
+      ],
+      "id": "f38f8124-25ab-48ba-92ca-9171b2831b5c",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "JPfbkl59L5GIxUfi",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Act as a professional LinkedIn content reviewer.\n\nReview this LinkedIn post:\n\n{{ $json.output }}\n\nInternally evaluate the hook, clarity and CTA out of 10.\nIdentify and improve the weakest component.\n\nFollow this content structure:\n- Opening hook: approximately 15 words.\n- First paragraph: approximately 45 words.\n- Second paragraph: approximately 40 words.\n- Third paragraph: approximately 25 words.\n- One CTA: approximately 10 words.\n- Maximum 3 relevant hashtags.\n\nPreserve the original topic and practical use case.\nDo not remove useful details.\nTarget 135–145 words.\nUse only one CTA sentence.\n\nReturn only the final improved LinkedIn post.\nDo not include scores, headings, review comments,\nword counts or markdown formatting.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -96,
+        16
+      ],
+      "id": "1bccf2e1-8e54-436f-9b89-2c5772844a4c",
+      "name": "Reviewer Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        224
+      ],
+      "id": "5797f4ec-6b67-4a7a-9d7d-ee72f68ea101",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "JPfbkl59L5GIxUfi",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "youremail",
+        "subject": "=LinkedIn Post Approval Required: {{ $('On form submission').first().json.Topic }}",
+        "message": "=Hi,\n\nYour AI-generated LinkedIn post is ready for review.\n\nTopic: {{ $('On form submission').first().json.Topic }}\n\n----------------------------------------\n\n{{ $json.output }}\n\n----------------------------------------\n\nPlease approve or reject this LinkedIn post.\n\nThank you,\nAI LinkedIn Post Assistant",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": "={{ 1 }}",
+              "resumeUnit": "days"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        192,
+        16
+      ],
+      "id": "229f227b-1084-4d87-a4b8-65c2c01ca953",
+      "name": "Gmail Approval",
+      "webhookId": "b602abad-d464-44bc-b347-4b63e6a5bada",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EI9N2pQOpKXARcfL",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "c48e5fc8-2379-40be-9f98-62fc6d952a61",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        368,
+        16
+      ],
+      "id": "bbc9c1aa-67ef-4c64-86d9-c54ade62c940",
+      "name": "Check Approval"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1iBLFGZphQmRtGs2KLRvyRI9Wsg1HhcVl4U-cLisCSC4",
+          "mode": "list",
+          "cachedResultName": "LinkedIn Approved Posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1iBLFGZphQmRtGs2KLRvyRI9Wsg1HhcVl4U-cLisCSC4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Approved Posts",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1iBLFGZphQmRtGs2KLRvyRI9Wsg1HhcVl4U-cLisCSC4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.setZone('Asia/Kolkata').toFormat('yyyy-MM-dd') }}",
+            "Topic": "={{ $('On form submission').first().json.Topic }}",
+            "Final Post": "={{ $('Reviewer Agent').first().json.output }}",
+            "Status": "Approved"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Final Post",
+              "displayName": "Final Post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        592,
+        -48
+      ],
+      "id": "e698ed81-a480-4143-a87c-d1419abb6695",
+      "name": "Save Approved Post",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "w9KMHGzOGNNkFZuo",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviewer Agent": {
+      "main": [
+        [
+          {
+            "node": "Gmail Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Approval": {
+      "main": [
+        [
+          {
+            "node": "Check Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Approval": {
+      "main": [
+        [
+          {
+            "node": "Save Approved Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e82f3061-cfff-4a33-a202-51c883eaa7d2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0a147c8337866e1e4d5337c4be0ff52413e290e5a9939f9d55bfbfefb5922227"
+  },
+  "nodeGroups": [],
+  "id": "oqeiEHjLqShO8Jyl",
+  "tags": []
+}
